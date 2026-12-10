@@ -137,6 +137,18 @@ button.btn.utama{background:var(--or);border-color:var(--or);color:#fff} button.
   body>*:not(#cetak){display:none!important}
   #cetak{display:block;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+.man{font-size:11px;border:1px solid var(--or);color:var(--or);border-radius:4px;padding:0 4px}
+.dlg.lebar{width:620px}
+.dlg .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.dlg .fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu);font-weight:600}
+.dlg .fld input,.dlg .fld select,.dlg .fld textarea{border:1px solid var(--ln);border-radius:8px;padding:8px 10px;font:inherit;font-size:14px;color:var(--ink,#1F1A16);font-weight:400;background:#fff;width:100%;box-sizing:border-box}
+.dlg .fld.full{grid-column:1/-1}
+.dlg .seg{display:flex;gap:4px}.dlg .seg label{flex:1;border:1px solid var(--ln);border-radius:8px;padding:7px 6px;text-align:center;font-size:13px;color:#333;font-weight:400;cursor:pointer}
+.dlg .seg input{position:absolute;opacity:0;pointer-events:none}.dlg .seg label:has(input:checked){border-color:var(--or);background:#FFF3EA;color:var(--or);font-weight:600}
+.dlg .pgr{max-height:190px;overflow:auto;border:1px solid var(--ln);border-radius:8px;padding:6px 8px;font-weight:400;color:#333}
+.dlg .pgr b{display:block;font-size:11px;color:var(--mu);margin:6px 0 2px}.dlg .pgr label{display:inline-flex;gap:4px;align-items:center;margin:0 10px 3px 0;font-size:13px;cursor:pointer}
+.dlg .err{color:#B42318;font-size:12px;min-height:16px}
+@media(max-width:600px){.dlg .g2{grid-template-columns:1fr}}
 .dp{display:inline-block;font-size:11px;padding:1px 6px;border-radius:5px;margin:2px 3px 0 0;border:1px solid var(--ln);background:#fff}
 .dp.baru{border-color:#86D19A;color:var(--ok)} .dp.iris{border-color:#FDBA74;color:#B45309} .dp.luar{color:var(--mu);border-style:dashed}
 .leg2{font-size:11px;color:var(--mu);margin:2px 0 6px}
@@ -209,6 +221,7 @@ details.sub[open] summary{margin-bottom:6px}
   <label class="lbl">Data yang ditampilkan</label><div class="cek" id="cIsi"></div>
   <div class="aksi"><span class="ket">Dokumen ditampilkan dulu, lalu bisa diunduh sebagai PDF.</span><button class="btn" id="cBatal">Batal</button><button class="btn utama" id="cGo">Lihat dokumen</button></div>
 </div></div>
+<div id="dlgTambah" class="ovl" hidden><div class="dlg lebar" role="dialog" aria-labelledby="tJ"><h3 id="tJ">Tambah calon manual</h3><div id="tIsi"></div></div></div>
 <div id="cetak"></div>
 <div id="prv" class="prv" hidden><div class="bar2"><b>Pratinjau dokumen<span class="a4">A4 · 210 × 297 mm · tegak</span></b><button class="btn" id="pTutup">Tutup</button><button class="btn" id="pCetak">Cetak</button><button class="btn utama" id="pPdf">Unduh PDF</button></div><div class="kertas" id="kertas"></div></div>
 <script src="geo.js"></script>
@@ -402,7 +415,7 @@ function kartuCalon(c,cak,diLineUp,penuh,dk){
   return `<div class="row ${fokus===c.id?'fokus':''}" data-card="${esc(c.id)}">
     <input type="checkbox" data-id="${esc(c.id)}" ${diLineUp?'checked':''} aria-label="Pilih ${esc(c.nama)}">
     <div class="main"><div class="nm" data-buka="${esc(c.id)}">${esc(c.nama)}${tags(c,d)}</div>
-      <div class="meta">${esc(c.kec)} · ${c.total} pengusul${!diLineUp?` · <span class="baru">+${baru} desa baru</span>`:''}</div>
+      <div class="meta">${esc(c.kec)} · ${/^Manual/.test(c.sumberUsulan||"")?`<span class="man">manual</span>${c.total?` · ${c.total} pengusul`:""}`:`${c.total} pengusul`}${!diLineUp?` · <span class="baru">+${baru} desa baru</span>`:''}</div>
       ${c.catatan&&edit!==c.id?`<div class="cat">“${esc(c.catatan)}”</div>`:''}
       ${diLineUp&&edit===c.id?formEdit(c,d,nv):''}
       ${op?`<div class="det">
@@ -466,6 +479,7 @@ function dapil(h){
     </div>
     <div class="card">
       <div class="sec"><h2>Daftar usulan <span class="ket">${nSisa}</span></h2>
+        <button class="btn" data-tambah="${d}" title="Tambah calon dari rapat / usulan susulan">+ Calon manual</button>
         <select id="urut" aria-label="Urutkan"><option value="pengusul" ${urut==='pengusul'?'selected':''}>Pengusul terbanyak</option><option value="baru" ${urut==='baru'?'selected':''}>Desa baru terbanyak</option><option value="suara" ${urut==='suara'?'selected':''}>Suara terbesar</option></select></div>
       <div class="tools"><input class="cari" id="cari" placeholder="Cari nama atau desa" value="${esc(cari)}"></div>
       <div class="leg2"><span class="tg p">P</span> perempuan <span class="tg m">M</span> muda <span class="tg e">E</span> eksternal <span class="tg c">24</span> caleg 2024 <span class="tg w">!</span> perlu cek · klik nama untuk detail</div>
@@ -532,6 +546,7 @@ function tandai(id){ // ubah sorotan peta tanpa menggambar ulang
 function pasangEvent(){
   document.querySelectorAll("path[data-desa]").forEach(p=>p.onclick=()=>{desaSel=p.dataset.desa;gambar();});
   document.querySelectorAll("[data-desasel]").forEach(b=>b.onclick=()=>{desaSel=null;gambar();});
+  document.querySelectorAll("[data-tambah]").forEach(b=>b.onclick=()=>bukaTambah(+b.dataset.tambah));
   document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=e=>{e.stopPropagation();edit=edit===b.dataset.edit?null:b.dataset.edit;gambar();const f=$("#fA");if(f)f.focus();});
   document.querySelectorAll("[data-batal]").forEach(b=>b.onclick=()=>{edit=null;gambar();});
   document.querySelectorAll("[data-simpan]").forEach(b=>b.onclick=()=>simpanEdit(b.dataset.simpan));
@@ -707,6 +722,68 @@ $("#pTutup").onclick=()=>{$("#prv").hidden=true;};
 $("#pPdf").onclick=unduhPdf;
 if(window.self!==window.top) $("#pCetak").hidden=true;
 $("#pCetak").onclick=()=>{$("#cetak").innerHTML=$("#kertas").innerHTML;try{window.print();}catch(e){toast("Cetak tidak tersedia di sini. Pakai Unduh PDF.");}};
+
+/* ===== Tambah calon manual ===== */
+const BIAYA=["<50 jt","50–150 jt","150–300 jt",">300 jt","Tidak tahu"], VIA=["Rapat bidang","Struktur DPC","Bidang DPD","Kader"];
+let tDapil=0, tPaksa=false;
+function segmen(nama,opsi,nilai){return `<div class="seg">${opsi.map(([v,l])=>`<label><input type="radio" name="${nama}" value="${esc(v)}" ${v===nilai?'checked':''}>${esc(l)}</label>`).join("")}</div>`;}
+function bukaTambah(d){
+  tDapil=d; tPaksa=false;
+  const kecs=[...new Set((D.desaD[d]||[]).map(x=>x.kec))].sort();
+  const penuh=jumlahDipilih(d)>=D.dapil[d].kursi;
+  $("#tJ").textContent=`Tambah calon manual · Dapil ${d}`;
+  $("#tIsi").innerHTML=`<div class="g2">
+    <label class="fld full">Nama calon<input id="tNama" maxlength="80" autocomplete="off" placeholder="Nama lengkap dengan gelar"></label>
+    <div class="fld">Jenis kelamin${segmen("tJk",[["L","Laki-laki"],["P","Perempuan"]],"")}</div>
+    <div class="fld">Usia${segmen("tUsia",[["<35","< 35 th"],["≥35","≥ 35 th"]],"")}</div>
+    <div class="fld">Status${segmen("tSt",[["Kader/Struktur","Kader/Struktur"],["Eksternal","Eksternal"]],"")}</div>
+    <label class="fld">Diusulkan melalui<select id="tVia">${VIA.map(v=>`<option>${v}</option>`).join("")}</select></label>
+    <label class="fld">Kecamatan domisili<select id="tKec"><option value="">— pilih —</option>${kecs.map(k=>`<option>${esc(k)}</option>`).join("")}</select></label>
+    <label class="fld">Desa domisili<select id="tDesa"><option value="">— pilih kecamatan dulu —</option></select></label>
+    <label class="fld">Perkiraan suara<select id="tSuara"><option value="">— pilih —</option>${Object.keys(D.konv).map(k=>`<option>${esc(k)}</option>`).join("")}</select></label>
+    <label class="fld">Biaya kampanye<select id="tBiaya"><option value="">— pilih —</option>${BIAYA.map(b=>`<option>${b}</option>`).join("")}</select></label>
+    <div class="fld full">Desa pengaruh <span style="font-weight:400">(desa domisili otomatis ikut)</span><div class="pgr">${kecs.map(k=>`<b>${esc(k)}</b>${(D.desaD[d]||[]).filter(x=>x.kec===k).map(x=>`<label><input type="checkbox" data-pg="${esc(x.key)}">${esc(x.desa)}</label>`).join("")}`).join("")}</div></div>
+    <label class="fld full">Alasan / catatan rapat<textarea id="tAlasan" maxlength="300" rows="2" placeholder="1–2 kalimat: kenapa layak diusulkan"></textarea></label>
+    <label style="grid-column:1/-1;display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="tLU" ${penuh?'disabled':'checked'}> Langsung masukkan ke line-up${penuh?' (kuota penuh)':''}</label>
+  </div>
+  <div class="err" id="tErr"></div>
+  <div class="aksi"><span class="ket">Masuk ke Rekap Calon sebagai baris baru, ditandai “manual” dan perlu verifikasi.</span><button class="btn" id="tBatal">Batal</button><button class="btn utama" id="tGo">Simpan</button></div>`;
+  $("#tKec").onchange=()=>{const k=$("#tKec").value; $("#tDesa").innerHTML=`<option value="">— pilih —</option>`+(D.desaD[d]||[]).filter(x=>x.kec===k).map(x=>`<option>${esc(x.desa)}</option>`).join("");};
+  $("#tBatal").onclick=()=>{$("#dlgTambah").hidden=true;};
+  $("#tGo").onclick=simpanTambah;
+  $("#tNama").oninput=()=>{tPaksa=false;$("#tErr").textContent="";$("#tGo").textContent="Simpan";};
+  $("#dlgTambah").hidden=false; setTimeout(()=>$("#tNama").focus(),30);
+}
+async function simpanTambah(){
+  const v=n=>(document.querySelector(`input[name=${n}]:checked`)||{}).value||"";
+  const nama=$("#tNama").value.replace(/\s+/g," ").trim(), d=tDapil;
+  const c={nama,jk:v("tJk"),usia:v("tUsia"),status:v("tSt"),via:$("#tVia").value,dapil:d,kec:$("#tKec").value,desa:$("#tDesa").value,suara:$("#tSuara").value,biaya:$("#tBiaya").value,alasan:$("#tAlasan").value.trim()};
+  const kurang=[["nama","nama"],["jk","jenis kelamin"],["usia","usia"],["status","status"],["kec","kecamatan"],["suara","perkiraan suara"]].filter(([k])=>!c[k]).map(x=>x[1]);
+  if(kurang.length){$("#tErr").textContent="Lengkapi: "+kurang.join(", ")+".";return;}
+  const pg=[...document.querySelectorAll("#tIsi [data-pg]:checked")].map(x=>D.desaMap[x.dataset.pg]).filter(o=>o&&!(o.kec===c.kec&&o.desa===c.desa));
+  c.pengaruh=pg.map(o=>`${o.kec} — ${o.desa} (1)`).join("; ");
+  const mirip=D.calon.filter(x=>norm(x.nama)===norm(nama)||(norm(nama).length>5&&(norm(x.nama).includes(norm(nama))||norm(nama).includes(norm(x.nama))&&norm(x.nama).length>5)));
+  if(mirip.length&&!tPaksa){tPaksa=true;$("#tErr").textContent=`Nama mirip sudah ada: ${mirip.slice(0,3).map(x=>x.nama+" (Dapil "+x.d+")").join(", ")}. Tekan “Tetap simpan” bila memang orang berbeda.`;$("#tGo").textContent="Tetap simpan";return;}
+  const b=$("#tGo"); b.disabled=true; b.textContent="Menyimpan…";
+  try{
+    let id;
+    if(DEMO){ id="M-"+Date.now().toString(36);
+      D.calon.push({id,nama,jk:c.jk,usia:c.usia,status:c.status,dapil:String(d),kec:c.kec,desa:c.desa,dpc:c.via==="Struktur DPC"?1:0,bidang:c.via==="Bidang DPD"?1:0,kader:c.via==="Kader"?1:0,suara:c.suara,usulan:c.suara,final:"",biaya:c.biaya,cek:"Usulan manual dari dashboard — perlu verifikasi",ringkasan:c.alasan,caleg24:"",suara24:0,pengaruh:c.pengaruh,dipakai:null,sumberDipakai:"",catatan:"",sumberUsulan:"Manual dashboard — "+c.via});
+    } else {
+      muat(true);
+      const r=await fetch(URL_SCRIPT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({pw:sessionStorage.getItem("bcad_pw")||"",aksi:"tambah",calon:c,paksa:tPaksa})});
+      const j=await r.json(); muat(false);
+      if(!j.ok){ if(j.dup){tPaksa=true;$("#tGo").textContent="Tetap simpan";} $("#tErr").textContent=j.pesan||"Gagal menyimpan."; b.disabled=false; if(!j.dup) b.textContent="Simpan"; return; }
+      id=j.id;
+    }
+    const masukLU=$("#tLU").checked&&jumlahDipilih(d)<D.dapil[d].kursi;
+    pilih[id]=masukLU?d:false; simpan();
+    $("#dlgTambah").hidden=true; cari="";
+    if(DEMO) siapkan(D); else await masuk();
+    toast(`${nama} ditambahkan${masukLU?" ke line-up":" ke daftar usulan"}${DEMO?" (pratinjau: hanya di layar)":""}.`);
+  }catch(e){muat(false);$("#tErr").textContent="Tidak bisa terhubung ke datasheet.";b.disabled=false;b.textContent="Simpan";}
+}
+$("#dlgTambah").onclick=e=>{if(e.target.id==="dlgTambah")$("#dlgTambah").hidden=true;};
 $("#pakai24").onchange=e=>{pakai24=e.target.checked;gambar();};
 $("#muatUlang").onclick=()=>masuk();
 $("#masuk").onclick=()=>masuk();
