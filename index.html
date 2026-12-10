@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulasi BCAD 2029 — PKS Ciamis</title>
+<style>
+/* Clean & minimal: putih, garis tipis, oranye PKS hanya untuk aksen */
+:root{--or:#D9530B;--or-l:#FDEBDD;--bg:#F7F6F3;--sf:#fff;--ink:#1F1A16;--mu:#8A8178;--ln:#ECE8E3;--ok:#1E8E4E;--bad:#C0392B;--blue:#2563EB}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.top{background:var(--sf);border-bottom:1px solid var(--ln)}
+.top .in{max-width:1240px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{margin:0;font-size:16px;font-weight:700;flex:1}.top h1 i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--or);margin-right:8px}
+.wrap{max-width:1240px;margin:0 auto;padding:16px}
+.demo{font-size:12px;color:var(--mu);margin-bottom:10px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+h2{font-size:14px;margin:0;font-weight:700}
+.ket{font-size:12px;color:var(--mu)}
+.neg{color:var(--bad)} .pos{color:var(--ok)}
+/* angka utama */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;background:var(--sf);border:1px solid var(--ln);border-radius:12px;margin-bottom:14px}
+.kpi{padding:14px 16px;border-left:1px solid var(--ln)}.kpi:first-child{border-left:0}
+.kpi .l{font-size:12px;color:var(--mu)} .kpi .v{font-size:26px;font-weight:700;margin:2px 0;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12px;color:var(--mu)} .kpi.hl .v{color:var(--or)}
+/* tab */
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-bottom:14px;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0;border-bottom:1px solid var(--ln)}
+.tab{border:0;background:none;padding:8px 12px;cursor:pointer;font-weight:600;color:var(--mu);border-bottom:2px solid transparent;flex:none;font-size:14px}
+.tab.on{color:var(--ink);border-bottom-color:var(--or)}
+/* tabel ringkasan */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--mu);font-weight:600;padding:8px;font-size:12px;border-bottom:1px solid var(--ln)}
+td{padding:10px 8px;border-bottom:1px solid var(--ln);vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+a.go{color:var(--ink);font-weight:700;text-decoration:none} a.go:hover{color:var(--or)}
+.bar{height:6px;background:#F0ECE7;border-radius:4px;overflow:hidden;min-width:90px;margin-top:4px}.bar i{display:block;height:100%;background:var(--or)}.bar i.ok{background:var(--ok)}
+/* dua kolom */
+.duakol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.kanan{position:sticky;top:56px}
+.sec{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.kuota{font-weight:700;font-size:13px;color:var(--or)} .kuota.full{color:var(--ok)}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+input.cari,select{border:1px solid var(--ln);border-radius:8px;padding:7px 10px;font-size:14px;background:#fff;color:var(--ink)}
+input.cari{flex:1;min-width:140px}
+button.btn{border:1px solid var(--ln);background:#fff;color:var(--ink);border-radius:8px;padding:6px 10px;font-weight:600;cursor:pointer;font-size:13px}
+button.btn:hover{border-color:var(--or);color:var(--or)}
+button.link{border:0;background:none;color:var(--mu);cursor:pointer;font-size:12px;padding:0;text-decoration:underline}
+/* baris calon */
+.row{display:flex;gap:10px;align-items:flex-start;padding:9px 2px;border-top:1px solid var(--ln)}
+.row:first-of-type{border-top:0}
+.row input[type=checkbox]{width:18px;height:18px;accent-color:var(--or);margin-top:2px;flex:none;cursor:pointer}
+.row .main{flex:1}
+.row .nm{font-weight:600;cursor:pointer}.row .nm:hover{color:var(--or)}
+.row .meta{font-size:12px;color:var(--mu);margin-top:1px}
+.row .val{text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.row .val b{font-size:14px} .row .val small{display:block;font-size:11px;color:var(--mu)}
+.row .val small.ver,.row .val small.d24{color:var(--ok)}
+.row.off{opacity:.45} .row.fokus{background:#F3F7FF;border-radius:8px}
+.tg{display:inline-block;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;margin-left:4px;vertical-align:1px;background:#F0ECE7;color:var(--mu)}
+.tg.p{background:#FCE7F3;color:#9D174D}.tg.m{background:#DBEAFE;color:#1E40AF}.tg.e{background:#FFEDD5;color:#9A3412}.tg.c{background:#DCFCE7;color:#166534}.tg.w{background:#FEE2E2;color:#991B1B}
+.baru{color:var(--ok);font-weight:600}
+.det{margin-top:6px;font-size:12px;color:var(--ink);background:#FAF9F7;border-radius:8px;padding:8px 10px}
+.det .why{color:var(--mu);margin-top:4px}
+.row .val .ed{display:block;margin:3px 0 0 auto;border:1px solid var(--ln);background:#fff;border-radius:6px;font-size:11px;padding:1px 7px;cursor:pointer;color:var(--mu)}
+.row .val .ed:hover,.row .val .ed.on{border-color:var(--or);color:var(--or)}
+.cat{font-size:12px;color:#6B5E52;margin-top:2px;font-style:italic}
+.frm{margin-top:6px;background:#FFF8F2;border:1px solid var(--or-l);border-radius:8px;padding:10px;font-size:12px}
+.frm .g{display:grid;grid-template-columns:120px 1fr;gap:8px;align-items:center;margin-bottom:8px}
+.frm input,.frm select,.frm textarea{border:1px solid var(--ln);border-radius:6px;padding:6px 8px;font:inherit;font-size:13px;width:100%;box-sizing:border-box;background:#fff}
+.frm textarea{min-height:54px;resize:vertical}
+.frm .aksi{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.frm .aksi .ket{flex:1}
+button.btn.utama{background:var(--or);border-color:var(--or);color:#fff} button.btn.utama:hover{color:#fff;opacity:.9}
+.ovl{position:fixed;inset:0;background:rgba(31,26,22,.35);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:6vh 12px;overflow:auto}
+.ovl[hidden]{display:none}
+.dlg{background:#fff;border-radius:14px;padding:18px 20px;width:520px;max-width:100%;box-shadow:0 10px 40px rgba(0,0,0,.15)}
+.dlg h3{margin:0 0 10px;font-size:16px}
+.dlg .lbl{display:block;font-size:12px;color:var(--mu);font-weight:600;margin:12px 0 6px}
+.dlg .opsi{display:flex;flex-wrap:wrap;gap:6px}
+.dlg .opsi label,.dlg .cek label{display:flex;gap:7px;align-items:flex-start;font-size:13px;cursor:pointer}
+.dlg .opsi label{border:1px solid var(--ln);border-radius:8px;padding:5px 9px}
+.dlg .cek{display:grid;grid-template-columns:1fr 1fr;gap:7px 14px}
+.dlg .cek small{display:block;color:var(--mu);font-size:11px}
+.dlg input[type=checkbox]{accent-color:var(--or);margin-top:2px}
+.dlg .aksi{display:flex;gap:6px;align-items:center;margin-top:16px}.dlg .aksi .ket{flex:1}
+#cetak{display:none}
+/* Dokumen formal (pratinjau layar + PDF + cetak) */
+.prv{position:fixed;inset:0;background:#5C5650;z-index:70;overflow:auto;padding:64px 0 40px}
+.prv[hidden]{display:none}
+.prv .bar2{position:fixed;top:0;left:0;right:0;height:52px;background:#2A2521;color:#fff;display:flex;align-items:center;gap:8px;padding:0 16px;z-index:71}
+.prv .bar2 b{flex:1;font-size:14px;line-height:1.2;min-width:0}.prv .bar2 .a4{display:block;font-weight:400;opacity:.7;font-size:11px}
+@media(max-width:600px){.prv .bar2{padding:0 8px;gap:6px}.prv .bar2 b{font-size:12px}.prv .bar2 .btn{padding:5px 8px;font-size:12px}}
+.prv .bar2 .btn{background:#fff}.prv .bar2 .btn.utama{background:var(--or);color:#fff}
+.prv .kertas{width:794px;margin:0 auto;transform-origin:top left}
+.prv .kertas .lbr{background:#fff;box-shadow:0 4px 20px rgba(0,0,0,.35);padding:52px 53px;min-height:1123px;margin-bottom:18px;box-sizing:border-box}
+.prv .kertas.pdf .lbr{box-shadow:none;padding:0;min-height:0;margin:0}
+.pr{font-family:"Times New Roman",Times,Georgia,serif;color:#000;font-size:11.5pt;line-height:1.4}
+.pr .kop{display:flex;align-items:center;gap:14px;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:14px}
+.pr .kop .lg2{width:58px;height:58px;border:2px solid #000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11pt;flex:none}
+.pr .kop .tx{flex:1;text-align:center}
+.pr .kop .t1{font-size:13pt;font-weight:700;letter-spacing:.5px}
+.pr .kop .t2{font-size:12pt;font-weight:700}
+.pr .kop .t3{font-size:10pt}
+.pr .jdl{text-align:center;font-weight:700;font-size:13pt;text-transform:uppercase;margin:6px 0 2px}
+.pr .jdl2{text-align:center;font-size:11pt;margin-bottom:12px}
+.pr table.meta{border:0;width:auto;margin:0 0 12px}.pr table.meta td{border:0;padding:1px 8px 1px 0;vertical-align:top}
+.pr h2{font-size:12pt;margin:14px 0 6px;text-transform:uppercase}
+.pr h3{font-size:11.5pt;margin:12px 0 4px}
+.pr p{margin:4px 0;text-align:justify}
+.pr table.t{width:100%;border-collapse:collapse;margin:6px 0 8px;font-size:10pt}
+.pr table.t th{color:#000;background:#E9E6E1;text-align:center;padding:4px 5px;border:1px solid #000;font-size:9.5pt;font-weight:700}
+.pr table.t td{padding:3px 5px;border:1px solid #000;vertical-align:top}
+.pr .n{text-align:right;white-space:nowrap}
+.pr .c{text-align:center}
+.pr .ki{font-size:9.5pt}
+.pr .tg{display:inline-block;border:1px solid #000;background:none;color:#000;font-size:8pt;padding:0 3px;margin-left:3px;border-radius:2px;font-family:Arial,sans-serif;font-weight:700}
+.pr .tot td{font-weight:700;background:#F4F2EF}
+.pr .hal{page-break-before:always;break-before:page}
+@media print{.pr .lbr{padding:0;box-shadow:none;min-height:0}}
+.pr .pt{display:flex;gap:14px;align-items:flex-start;page-break-inside:avoid;break-inside:avoid;margin-top:6px}
+.pr .pt figure{margin:0;width:55%}.pr .pt svg{width:100%;height:auto;max-height:340px;display:block}
+.pr .pt figcaption{font-size:9.5pt;text-align:center;font-style:italic;margin-top:2px}
+.pr .pt .lgp{font-size:10pt;flex:1}
+.pr .lgp .sw{display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:-1px;border:1px solid #000}
+.pr .neg{color:#9B1C1C}.pr .pos{color:#14612F}
+.pr ol.ket3{font-size:10pt;margin:4px 0 0 18px;padding:0}.pr ol.ket3 li{margin-bottom:2px}
+.pr .ttd{display:flex;justify-content:space-between;margin-top:28px;page-break-inside:avoid;break-inside:avoid}
+.pr .ttd div{width:44%;text-align:center}.pr .ttd .sp{height:60px}
+.pr tr{page-break-inside:avoid;break-inside:avoid}
+.pr tr.kos td{height:26px}
+.pr .ketblk{page-break-inside:avoid;break-inside:avoid}
+@media print{
+  @page{size:A4;margin:14mm 14mm 16mm}
+  body{background:#fff}
+  body>*:not(#cetak){display:none!important}
+  #cetak{display:block;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.dp{display:inline-block;font-size:11px;padding:1px 6px;border-radius:5px;margin:2px 3px 0 0;border:1px solid var(--ln);background:#fff}
+.dp.baru{border-color:#86D19A;color:var(--ok)} .dp.iris{border-color:#FDBA74;color:#B45309} .dp.luar{color:var(--mu);border-style:dashed}
+.leg2{font-size:11px;color:var(--mu);margin:2px 0 6px}
+details.sub{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:10px 16px;margin-bottom:12px}
+details.sub summary{cursor:pointer;font-weight:600;font-size:13px}
+details.sub[open] summary{margin-bottom:6px}
+/* panel peta */
+.mk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-bottom:1px solid var(--ln);margin:-2px 0 8px;padding-bottom:8px}
+.mk .m{padding:0 8px;border-left:1px solid var(--ln)}.mk .m:first-child{border-left:0;padding-left:0}
+.mk .m span{display:block;font-size:11px;color:var(--mu)} .mk .m b{display:block;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.mk .m small{display:block;font-size:11px;color:var(--mu)} .mk .m.hl b{color:var(--or)}
+.mk .m b em{font-style:normal} .mk .m b em.pos{color:var(--ok)} .mk .m b em.neg{color:var(--bad)}
+.peta svg{display:block;width:100%;height:calc(100vh - 300px);min-height:240px}
+.peta svg.kecil{height:calc(100vh - 520px)}
+.peta path.ds{stroke:#fff;stroke-width:6;cursor:pointer}
+.peta path.ds:hover{stroke:var(--ink);stroke-width:10}
+.peta path.sel{stroke:var(--ink);stroke-width:14}
+.peta path.fok{stroke:var(--blue);stroke-width:16;stroke-dasharray:30 18}
+.peta path.kc{fill:none;stroke:#9A8F86;stroke-width:10;pointer-events:none}
+.peta text{font:600 60px Inter,Arial,sans-serif;fill:#5A5047;paint-order:stroke;stroke:#fff;stroke-width:14;pointer-events:none;text-anchor:middle}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mu);align-items:center}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.lg b{color:var(--ink)}
+.info{border-top:1px solid var(--ln);margin-top:8px;padding-top:8px;font-size:12.5px;max-height:230px;overflow:auto}
+.info .t{font-weight:700;font-size:14px}
+.info .ud{padding:3px 0;border-top:1px dotted var(--ln)}
+.toggle{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mu);cursor:pointer}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92vw;text-align:center;font-size:13px}
+.toast.on{opacity:1}
+#login{max-width:360px;margin:60px auto}
+#login input{width:100%;padding:10px;border:1px solid var(--ln);border-radius:8px;font-size:15px;margin:10px 0}
+#muat{position:fixed;top:0;left:0;height:2px;background:var(--or);width:0;transition:width .4s;z-index:99}
+.catatan{font-size:11px;color:var(--mu);margin-top:16px}
+@media(max-width:900px){
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi{border-left:0;border-top:1px solid var(--ln)}.kpi:nth-child(-n+2){border-top:0}
+ .duakol{grid-template-columns:1fr}.kanan{order:-1;position:sticky;top:44px;z-index:4}
+ .kanan .card{padding:8px 10px;margin-bottom:8px}.mk .m b{font-size:15px}.mk .m small{display:none}
+ .peta svg{height:26vh;min-height:180px}.peta svg.kecil{height:22vh}.info{max-height:90px}.lg{font-size:11px;gap:8px}
+}
+</style>
+</head>
+<body>
+<div id="muat"></div>
+<div class="top"><div class="in"><h1><i></i>Simulasi BCAD 2029 · PKS Ciamis</h1>
+  <label class="toggle" title="Calon yang caleg PKS 2024 di dapil yang sama memakai suara 2024 (data)"><input type="checkbox" id="pakai24"> Suara 2024</label>
+  <button class="btn" id="btnCetak" title="Dokumen hasil line-up (PDF)">Cetak / PDF</button>
+  <button class="btn" id="muatUlang" title="Ambil ulang data dari datasheet">Muat ulang</button></div></div>
+<div class="wrap">
+  <div id="demo" class="demo" hidden>Mode demo — data contoh. Isi URL_SCRIPT di index.html untuk data asli.</div>
+  <div id="login" class="card" hidden>
+    <h2>Masuk</h2>
+    <input id="pw" type="password" placeholder="Password" autocomplete="current-password">
+    <button class="btn" id="masuk" style="width:100%">Masuk</button>
+    <div id="pesanLogin" class="ket" style="color:var(--bad);margin-top:8px"></div>
+  </div>
+  <div id="app" hidden>
+    <div class="tabs" id="tabs"></div>
+    <div id="kpis"></div>
+    <div id="isi"></div>
+    <div id="toast" class="toast"></div>
+    <details class="catatan"><summary>Keterangan angka</summary>
+      Target = Brief Strategi. 2024 = data D.HASIL. Perkiraan = klaim pengusul dikonversi ke angka (asumsi, tab Konversi_Suara). Verifikasi = kolom Suara dipakai di datasheet. Suara partai saja = asumsi sama dengan 2024. Kursi = Sainte-Laguë dengan suara partai lain tetap seperti 2024. Basis caleg 2024 = desa dengan ≥<span id="ambTxt">5</span>% suara sah desa (ambang di tab Pengaturan). Tombol ✎ pada calon line-up menulis ke kolom Suara dipakai / Catatan verifikasi; kolom usulan tidak berubah. <span id="waktu"></span></details>
+  </div>
+</div>
+<div id="dlgCetak" class="ovl" hidden><div class="dlg" role="dialog" aria-labelledby="dlgJ">
+  <h3 id="dlgJ">Cetak hasil line-up</h3>
+  <label class="lbl">Judul</label><input id="cJudul" class="cari" style="width:100%">
+  <label class="lbl">Sifat dokumen</label><input id="cSifat" class="cari" style="width:100%">
+  <label class="lbl">Dapil</label><div class="opsi" id="cDapil"></div>
+  <label class="lbl">Data yang ditampilkan</label><div class="cek" id="cIsi"></div>
+  <div class="aksi"><span class="ket">Dokumen ditampilkan dulu, lalu bisa diunduh sebagai PDF.</span><button class="btn" id="cBatal">Batal</button><button class="btn utama" id="cGo">Lihat dokumen</button></div>
+</div></div>
+<div id="cetak"></div>
+<div id="prv" class="prv" hidden><div class="bar2"><b>Pratinjau dokumen<span class="a4">A4 · 210 × 297 mm · tegak</span></b><button class="btn" id="pTutup">Tutup</button><button class="btn" id="pCetak">Cetak</button><button class="btn utama" id="pPdf">Unduh PDF</button></div><div class="kertas" id="kertas"></div></div>
+<script src="geo.js"></script>
+<script>
+/* ===== Pengaturan ===== */
+const URL_SCRIPT = "ISI_URL_WEB_APP_APPS_SCRIPT";
+const KUNCI_PILIH = "bcad_lineup_v2", KUNCI_C24 = "bcad_lineup_c24_v2";
+const DEMO = URL_SCRIPT.indexOf("ISI_") === 0;
+const KEC_DAPIL = {Ciamis:1,Cikoneng:1,Sadananya:1,Sindangkasih:1,Cihaurbeuti:2,Panjalu:2,Panumbangan:2,Sukamantri:2,
+  Cipaku:3,Jatinagara:3,Kawali:3,Lumbung:3,Panawangan:3,Cisaga:4,Rajadesa:4,Rancah:4,Sukadana:4,Tambaksari:4,
+  Banjaranyar:5,Banjarsari:5,Lakbok:5,Purwadadi:5,Baregbeg:6,Cidolog:6,Cijeungjing:6,Cimaragas:6,Pamarican:6};
+
+let D=null, pilih={}, pilih24={}, tabAktif="ringkas", pakai24=true, cari="", cariLain="", lainBuka=false, urut="pengusul", fokus=null, desaSel=null, buka=null, c24Buka=false, edit=null;
+const GEO=window.BCAD_GEO||null;
+const $=s=>document.querySelector(s), fmt=n=>Math.round(n).toLocaleString("id-ID");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s||"").toLowerCase().replace(/[^a-z]/g,"");
+const muat=(on)=>{const m=$("#muat"); if(on){m.style.width="70%";}else{m.style.width="100%";setTimeout(()=>m.style.width="0",300);}};
+let tt; function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),2600);}
+function simpan(){try{localStorage.setItem(KUNCI_PILIH,JSON.stringify(pilih));localStorage.setItem(KUNCI_C24,JSON.stringify(pilih24));}catch(e){}}
+function baca(){try{pilih=JSON.parse(localStorage.getItem(KUNCI_PILIH)||"{}");pilih24=JSON.parse(localStorage.getItem(KUNCI_C24)||"{}");}catch(e){}}
+
+/* ===== Ambil data ===== */
+async function ambil(pw){
+  if(DEMO) return demo();
+  muat(true);
+  try{const r=await fetch(URL_SCRIPT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({pw})});return await r.json();}
+  finally{muat(false);}
+}
+async function masuk(){
+  const pw=$("#pw").value||sessionStorage.getItem("bcad_pw")||"";
+  $("#pesanLogin").textContent="Memuat…";
+  try{
+    const d=await ambil(pw);
+    if(!d.ok){$("#pesanLogin").textContent=d.pesan||"Gagal.";$("#login").hidden=false;$("#app").hidden=true;return;}
+    sessionStorage.setItem("bcad_pw",pw); siapkan(d);
+  }catch(e){$("#pesanLogin").textContent="Tidak bisa terhubung ke datasheet. Cek URL_SCRIPT dan akses Web app (Anyone).";$("#login").hidden=false;}
+}
+function siapkan(d){
+  D=d; pakai24=d.pakai2024!==false; $("#pakai24").checked=pakai24;
+  D.konv={}; (d.konversi||[]).forEach(k=>D.konv[String(k["Rentang"]).trim()]=Number(k["Nilai simulasi (asumsi)"])||0);
+  D.dapil={}; (d.target||[]).forEach(t=>{const n=parseInt(t["Dapil"]);D.dapil[n]={kec:t["Kecamatan"],kursi:+t["Kursi (data)"],target:+t["Target 2029 (Brief)"],pks24:+t["Suara PKS 2024 (data)"],partai:+t["Suara partai saja (asumsi = 2024)"]};});
+  D.lain={}; (d.partai||[]).forEach(p=>{const n=parseInt(p["Dapil"]);D.lain[n]=Object.entries(p).filter(([k])=>k!=="Dapil").map(([k,v])=>({p:k,v:+v||0}));});
+  const desaList=d.desa||[]; D.desaMap={}; D.desaD={};
+  desaList.forEach(x=>{const o={d:parseInt(x["Dapil"]),kec:String(x["Kecamatan"]),desa:String(x["Desa"]),sah:+x["Suara sah 2024 (data)"]||0,pks:+x["Suara PKS 2024 (data)"]||0};
+    o.key=norm(o.kec)+"|"+norm(o.desa); D.desaMap[o.key]=o; (D.desaD[o.d]=D.desaD[o.d]||[]).push(o);});
+  D.amb=(+d.ambang||5)/100; $("#ambTxt").textContent=Math.round(D.amb*100); const basisList=d.basis||[]; D.basisMap={}; D.basisDesa={};
+  basisList.forEach(x=>{const o={d:parseInt(x["Dapil"]),kec:String(x["Kecamatan"]),desa:String(x["Desa"]),suara:+x["Suara caleg (data)"]||0,sah:+x["Suara sah desa (data)"]||0,nama:String(x["Nama caleg 2024"])};
+    o.key=norm(o.kec)+"|"+norm(o.desa); o.pct=o.sah?o.suara/o.sah:0;
+    (D.basisMap[norm(o.nama)]=D.basisMap[norm(o.nama)]||[]).push(o); (D.basisDesa[o.key]=D.basisDesa[o.key]||[]).push(o);});
+  D.d24={}; (d.caleg24||[]).forEach(x=>D.d24[norm(x["Nama"])]=parseInt(x["Dapil"]));
+  D.calon.forEach(c=>{
+    let n=parseInt(c.dapil); if(!n){const k=Object.keys(KEC_DAPIL).find(k=>k.toLowerCase()===String(c.kec).toLowerCase()); n=k?KEC_DAPIL[k]:0;}
+    c.d=n; c.total=c.dpc+c.bidang+c.kader;
+    c.perempuan=c.jk==="P"; c.muda=String(c.usia).trim().charAt(0)==="<"; c.eks=c.status==="Eksternal";
+    c.wil=wilayah(c); c.dapil24=c.caleg24?(D.d24[norm(c.caleg24)]||null):null;
+    if(c.dipakai===undefined) c.dipakai=(c.override!==undefined?c.override:null);
+    if(!(c.id in pilih)) pilih[c.id]=false; else if(pilih[c.id]===true) pilih[c.id]=c.d;
+  });
+  D.c24=(d.caleg24||[]).map(x=>({d:parseInt(x["Dapil"]),no:x["No urut"],nama:x["Nama"],suara:+x["Suara 2024 (data)"]||0,rank:x["Peringkat di PKS"],bcad:String(x["ID BCAD (bila diusulkan lagi)"]||"")}));
+  D.c24.forEach(x=>{x.wil=basisDari(x.nama); x.key=x.d+"|"+x.nama; if(!(x.key in pilih24)||x.bcad) pilih24[x.key]=pilih24[x.key]&&!x.bcad||false;});
+  [1,2,3,4,5,6].forEach(potongKuota); simpan();
+  $("#waktu").textContent=d.waktu?"Data diambil "+new Date(d.waktu).toLocaleString("id-ID")+".":"";
+  $("#login").hidden=true; $("#app").hidden=false; gambar();
+}
+/* Desa pengaruh: "Kec — Desa (n); ..." + domisili */
+function wilayah(c){
+  const out=[], ada=new Set();
+  const tambah=(kec,desa,n,dom)=>{
+    let key=norm(kec)+"|"+norm(desa), o=D.desaMap[key];
+    if(!o&&!kec){o=(D.desaD[c.d]||[]).find(x=>norm(x.desa)===norm(desa)); if(o) key=o.key;}
+    if(ada.has(key)){const e=out.find(x=>x.key===key); if(e){e.n+=n; e.dom=e.dom||dom;} return;}
+    ada.add(key); out.push({key,kec:o?o.kec:kec,desa:o?o.desa:desa,d:o?o.d:0,n,dom,dikenal:!!o});
+  };
+  String(c.pengaruh||"").split(";").map(s=>s.trim()).filter(Boolean).forEach(s=>{
+    const m=s.match(/^(.*?)\s*\((\d+)\)\s*$/), isi=m?m[1]:s, n=m?+m[2]:1, p=isi.split(/\s+—\s+|\s+-\s+/);
+    if(p.length>=2) tambah(p[0].trim(),p.slice(1).join(" ").trim(),n,false); else tambah("",p[0].trim(),n,false);
+  });
+  if(c.desa) tambah(c.kec,c.desa,0,true);
+  if(c.caleg24) basisDari(c.caleg24).forEach(b=>{const e=out.find(x=>x.key===b.key); if(e) e.b24=b.pct; else out.push(b);});
+  return out;
+}
+/* Basis caleg 2024 = desa dengan suara caleg >= ambang % suara sah desa (data D.HASIL) */
+function basisDari(nama){
+  return (D.basisMap[norm(nama)]||[]).filter(b=>b.pct>=D.amb).sort((a,b)=>b.pct-a.pct)
+    .map(b=>({key:b.key,kec:b.kec,desa:b.desa,d:b.d,n:0,dom:false,b24:b.pct,dikenal:true}));
+}
+function jumlahDipilih(d){return D.calon.filter(c=>pilih[c.id]===d).length+D.c24.filter(x=>x.d===d&&pilih24[x.key]).length;}
+function potongKuota(d){
+  const k=(D.dapil[d]||{}).kursi||0; let n=jumlahDipilih(d);
+  if(n<=k) return;
+  D.c24.filter(x=>x.d===d&&pilih24[x.key]).forEach(x=>{if(n>k){pilih24[x.key]=false;n--;}});
+  D.calon.filter(c=>pilih[c.id]===d).sort((a,b)=>a.total-b.total).forEach(c=>{if(n>k){pilih[c.id]=false;n--;}});
+}
+function cobaPilih(d,set){ // set(): menerapkan pilihan; ditolak bila kuota penuh
+  const k=D.dapil[d].kursi;
+  if(jumlahDipilih(d)>=k){toast(`Kuota Dapil ${d} sudah penuh (${k} calon). Lepas satu calon dari line-up dulu.`);return false;}
+  set(); return true;
+}
+
+/* ===== Hitung ===== */
+/* Nilai yang DIPAKAI simulasi (kolom usulan tidak diubah):
+   1) Suara dipakai (angka) dari datasheet  2) suara 2024 (data) bila ditempatkan di dapil yang sama dengan 2024
+   3) perkiraan usulan (FINAL rentang bila diisi, selain itu mayoritas), dikonversi di Konversi_Suara */
+function nilai(c,d){
+  const dd=d||pilih[c.id]||c.d;
+  if(c.dipakai!==null&&c.dipakai!==undefined&&c.dipakai!=="") return {v:+c.dipakai,sumber:c.sumberDipakai||"Verifikasi",jenis:"ver"};
+  if(pakai24&&c.suara24&&c.dapil24===dd) return {v:c.suara24,sumber:"D.HASIL 2024",jenis:"d24"};
+  return {v:D.konv[c.suara]||0,sumber:c.final?"Perkiraan (FINAL)":"Perkiraan usulan",jenis:"usul"};
+}
+function sainteLague(suara,kursi){
+  const q=[]; suara.forEach((s,j)=>{for(let i=0;i<kursi;i++) q.push([s.v/(2*i+1),j]);});
+  q.sort((a,b)=>b[0]-a[0]); const k=suara.map(()=>0); q.slice(0,kursi).forEach(([,j])=>k[j]++); return k;
+}
+function kursiPKS(d,pks){
+  const s=D.lain[d].map(x=>({p:x.p,v:x.p==="PKS"?pks:x.v})); const k=sainteLague(s,D.dapil[d].kursi);
+  return k[s.findIndex(x=>x.p==="PKS")];
+}
+function butuhUntukKursiBerikut(d,pks){
+  const now=kursiPKS(d,pks); let lo=0,hi=200000;
+  if(kursiPKS(d,pks+hi)===now) return null;
+  while(hi-lo>1){const m=(lo+hi)>>1; if(kursiPKS(d,pks+m)>now) hi=m; else lo=m;}
+  return hi;
+}
+function cakupan(d,on){ // desa di dapil d: siapa saja calon line-up yang berpengaruh
+  const m={}; (D.desaD[d]||[]).forEach(x=>m[x.key]=[]);
+  on.forEach(c=>c.wil.forEach(w=>{if(m[w.key]) m[w.key].push(c.nama+(w.dom?" (domisili)":w.b24&&!w.n?" (basis 2024)":""));}));
+  return m;
+}
+function hitungDapil(d){
+  const cs=D.calon.filter(c=>c.d===d), on=D.calon.filter(c=>pilih[c.id]===d);
+  const c24=D.c24.filter(x=>x.d===d&&pilih24[x.key]);
+  const sCalon=on.reduce((a,c)=>a+nilai(c,d).v,0)+c24.reduce((a,x)=>a+x.suara,0);
+  const info=D.dapil[d]||{kursi:0,target:0,pks24:0,partai:0};
+  const total=sCalon+info.partai, kursi=D.lain[d]?kursiPKS(d,total):0, kursi24=D.lain[d]?kursiPKS(d,info.pks24):0;
+  const cak=cakupan(d,[...on,...c24]), v=Object.values(cak);
+  return {d,cs,on,c24,sCalon,total,kursi,kursi24,info,n:on.length+c24.length,cak,
+    tergarap:v.filter(x=>x.length===1).length, irisan:v.filter(x=>x.length>1).length, kosong:v.filter(x=>!x.length).length, nDesa:v.length,
+    perempuan:on.filter(c=>c.perempuan).length, muda:on.filter(c=>c.muda).length, eks:on.filter(c=>c.eks).length,
+    butuh:D.lain[d]?butuhUntukKursiBerikut(d,total):null};
+}
+
+/* ===== Tampilan ===== */
+function pct(a,b){return b?Math.round(a/b*100):0;}
+function gambar(){
+  const H=[1,2,3,4,5,6].map(hitungDapil);
+  const tot=H.reduce((a,h)=>a+h.total,0), kur=H.reduce((a,h)=>a+h.kursi,0), n=H.reduce((a,h)=>a+h.n,0), nb=H.reduce((a,h)=>a+h.on.length,0);
+  const p=H.reduce((a,h)=>a+h.perempuan,0), m=H.reduce((a,h)=>a+h.muda,0), tgt=H.reduce((a,h)=>a+h.info.target,0), kq=H.reduce((a,h)=>a+h.info.kursi,0);
+  const wp=x=>nb?(x>=30?'pos':'neg'):'';
+  $("#tabs").innerHTML=[["ringkas","Ringkasan"],...[1,2,3,4,5,6].map(d=>["d"+d,"Dapil "+d])].map(([k,l])=>`<button class="tab ${tabAktif===k?'on':''}" data-t="${k}">${l}</button>`).join("");
+  document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{tabAktif=b.dataset.t;cari="";cariLain="";fokus=null;desaSel=null;buka=null;gambar();window.scrollTo({top:0});});
+  $("#kpis").innerHTML= tabAktif!=="ringkas"?"":`<div class="kpis">
+   <div class="kpi hl"><div class="l">Simulasi suara</div><div class="v">${fmt(tot)}</div><div class="s">${pct(tot,tgt)}% dari ${fmt(tgt)}</div></div>
+   <div class="kpi"><div class="l">Kursi</div><div class="v">${kur}</div><div class="s">target 9 · 2024: 5</div></div>
+   <div class="kpi"><div class="l">Line-up</div><div class="v">${n}<span class="ket"> / ${kq}</span></div><div class="s">${D.calon.length} calon diusulkan</div></div>
+   <div class="kpi"><div class="l">Perempuan</div><div class="v ${wp(pct(p,nb))}">${pct(p,nb)}%</div><div class="s">mandat ≥30%</div></div>
+   <div class="kpi"><div class="l">Anak muda</div><div class="v ${wp(pct(m,nb))}">${pct(m,nb)}%</div><div class="s">mandat ≥30%</div></div></div>`;
+  $("#isi").innerHTML= tabAktif==="ringkas"?ringkas(H):dapil(H[parseInt(tabAktif.slice(1))-1]);
+  pasangEvent();
+}
+function ringkas(H){
+  const cls=(a,b)=>b&&pct(a,b)<30?'neg':'';
+  return `<div class="card" style="overflow:auto"><table>
+  <tr><th>Dapil</th><th>Simulasi / target</th><th class="n">Kursi</th><th class="n">Line-up</th><th class="n">Desa kosong</th><th class="n">Perempuan</th><th class="n">Anak muda</th></tr>
+  ${H.map(h=>{const c=pct(h.total,h.info.target);return `<tr>
+    <td><a href="#" class="go" data-go="d${h.d}">Dapil ${h.d}</a></td>
+    <td><b>${fmt(h.total)}</b> <span class="ket">/ ${fmt(h.info.target)} · ${c}%</span><div class="bar"><i class="${c>=100?'ok':''}" style="width:${Math.min(c,100)}%"></i></div></td>
+    <td class="n"><b>${h.kursi}</b> <span class="ket">(${h.kursi24})</span></td>
+    <td class="n">${h.n}/${h.info.kursi}</td>
+    <td class="n">${h.kosong}<span class="ket">/${h.nDesa}</span></td>
+    <td class="n ${cls(h.perempuan,h.on.length)}">${pct(h.perempuan,h.on.length)}%</td>
+    <td class="n ${cls(h.muda,h.on.length)}">${pct(h.muda,h.on.length)}%</td></tr>`;}).join("")}
+  </table><p class="ket" style="margin:8px 0 0">Kursi dalam kurung = 2024. Klik dapil untuk menyusun line-up.</p></div>`;
+}
+function chipsDesa(w,cak,nama,diLineUp,d){
+  const dalam=w.filter(x=>x.d===d), luar=w.filter(x=>x.d!==d);
+  return dalam.map(x=>{const lain=(cak[x.key]||[]).filter(n=>!n.startsWith(nama)).length;
+      const cls=lain?'iris':(diLineUp?'':'baru');
+      const tip=`${x.kec}${x.n?' · disebut '+x.n+'×':''}${x.b24?' · basis 2024: '+Math.round(x.b24*100)+'% suara desa':''}${lain?' · ada calon line-up lain':''}`;
+      return `<span class="dp ${cls}" title="${esc(tip)}">${esc(x.desa)}${x.dom?' ⌂':''}${x.b24?' ◆':''}</span>`;}).join("")
+    + luar.map(x=>`<span class="dp luar" title="di luar dapil">${esc(x.desa)} (${esc(x.kec)})</span>`).join("");
+}
+const SUMBER={ver:"verifikasi",d24:"2024",usul:"perkiraan"};
+function tags(c,d){
+  return (c.perempuan?'<span class="tg p" title="Perempuan">P</span>':'')+(c.muda?'<span class="tg m" title="Anak muda (<35)">M</span>':'')
+   +(c.eks?'<span class="tg e" title="Eksternal">E</span>':'')+(c.caleg24?`<span class="tg c" title="Caleg PKS 2024: ${fmt(c.suara24)} suara (Dapil ${c.dapil24||'?'})">24</span>`:'')
+   +(c.d!==d?`<span class="tg" title="Domisili Dapil ${c.d}">D${c.d}</span>`:'')+(c.cek?`<span class="tg w" title="${esc(c.cek)}">!</span>`:'');
+}
+function kartuCalon(c,cak,diLineUp,penuh,dk){
+  const d=dk||c.d, nv=nilai(c,d), baru=c.wil.filter(w=>w.d===d&&cak[w.key]&&!cak[w.key].length).length, op=buka===c.id;
+  return `<div class="row ${fokus===c.id?'fokus':''}" data-card="${esc(c.id)}">
+    <input type="checkbox" data-id="${esc(c.id)}" ${diLineUp?'checked':''} aria-label="Pilih ${esc(c.nama)}">
+    <div class="main"><div class="nm" data-buka="${esc(c.id)}">${esc(c.nama)}${tags(c,d)}</div>
+      <div class="meta">${esc(c.kec)} · ${c.total} pengusul${!diLineUp?` · <span class="baru">+${baru} desa baru</span>`:''}</div>
+      ${c.catatan&&edit!==c.id?`<div class="cat">“${esc(c.catatan)}”</div>`:''}
+      ${diLineUp&&edit===c.id?formEdit(c,d,nv):''}
+      ${op?`<div class="det">
+        <div>${esc(c.kec)}${c.desa?' — '+esc(c.desa):''} · ${c.jk==='P'?'Perempuan':'Laki-laki'} · ${esc(c.usia)} · ${c.eks?'Eksternal':'Kader/Struktur'} · DPC ${c.dpc}, Bidang ${c.bidang}, Kader ${c.kader}</div>
+        <div>Usulan suara: <b>${esc(c.usulan||c.suara||'—')}</b>${c.final&&c.final!==c.usulan?` · FINAL: <b>${esc(c.final)}</b>`:''}${c.caleg24?` · 2024: <b>${fmt(c.suara24)}</b> (Dapil ${c.dapil24})`:''}</div>
+        <div style="margin-top:4px">${chipsDesa(c.wil,cak,c.nama,diLineUp,d)||'<span class="ket">Desa pengaruh belum diisi</span>'}</div>
+        ${c.ringkasan?`<div class="why">${esc(c.ringkasan)}</div>`:''}${c.cek?`<div class="why neg">Perlu cek: ${esc(c.cek)}</div>`:''}</div>`:''}
+    </div>
+    <div class="val"><b>${fmt(nv.v)}</b><small class="${nv.jenis}">${SUMBER[nv.jenis]}</small>${diLineUp?`<button class="ed ${edit===c.id?'on':''}" data-edit="${esc(c.id)}" title="Catatan & perkiraan suara">✎ ${c.catatan||c.dipakai!==null&&c.dipakai!==undefined&&c.dipakai!==''?'ubah':'catat'}</button>`:''}</div></div>`;
+}
+const PILIH_SUMBER=["Verifikasi BP3","Konfirmasi pengusul","D.HASIL 2024","Survei","Lainnya"];
+function formEdit(c,d,nv){
+  const ada=c.dipakai!==null&&c.dipakai!==undefined&&c.dipakai!=="";
+  const dasar=pakai24&&c.suara24&&c.dapil24===d?`2024: ${fmt(c.suara24)} (data)`:`usulan ${esc(c.final||c.usulan||c.suara||'—')} → ${fmt(D.konv[c.suara]||0)} (asumsi)`;
+  const sb=c.sumberDipakai||(c.caleg24&&c.dapil24===d?"D.HASIL 2024":"Konfirmasi pengusul");
+  return `<div class="frm" data-frm="${esc(c.id)}">
+    <div class="g"><label for="fA">Perkiraan suara</label><input id="fA" type="number" min="0" step="50" inputmode="numeric" value="${ada?+c.dipakai:''}" placeholder="kosong = pakai dasar di bawah"></div>
+    <div class="g"><label for="fS">Sumber</label><select id="fS">${PILIH_SUMBER.map(x=>`<option ${x===sb?'selected':''}>${x}</option>`).join('')}</select></div>
+    <div class="g" style="align-items:start"><label for="fC">Catatan</label><textarea id="fC" maxlength="500" placeholder="mis. hasil konfirmasi ke pengusul, basis riil, catatan logistik">${esc(c.catatan||'')}</textarea></div>
+    <div class="aksi"><span class="ket">Dasar sekarang: ${dasar}. Kolom usulan tidak berubah.</span>
+      <button class="btn" data-batal>Batal</button><button class="btn utama" data-simpan="${esc(c.id)}">Simpan</button></div></div>`;
+}
+async function simpanEdit(id){
+  const c=D.calon.find(x=>x.id===id); if(!c) return;
+  const a=$("#fA").value.trim(), body={pw:sessionStorage.getItem("bcad_pw")||"",aksi:"simpan",id,angka:a===""?"":Math.max(0,Math.round(+a)),sumber:$("#fS").value,catatan:$("#fC").value.trim()};
+  if(a!==""&&isNaN(+a)){toast("Perkiraan suara harus angka.");return;}
+  const b=document.querySelector("[data-simpan]"); if(b){b.disabled=true;b.textContent="Menyimpan…";}
+  try{
+    if(!DEMO){muat(true);const r=await fetch(URL_SCRIPT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});const j=await r.json();muat(false);
+      if(!j.ok){toast(j.pesan||"Gagal menyimpan.");if(b){b.disabled=false;b.textContent="Simpan";}return;}}
+    c.dipakai=body.angka===""?null:body.angka; c.sumberDipakai=body.angka===""?"":body.sumber; c.catatan=body.catatan;
+    edit=null; gambar(); toast(DEMO?"Mode demo: perubahan hanya di layar.":"Tersimpan ke datasheet.");
+  }catch(e){muat(false);toast("Tidak bisa terhubung ke datasheet.");if(b){b.disabled=false;b.textContent="Simpan";}}
+}
+function kartu24(x,cak,diLineUp,penuh){
+  const fk="c24:"+x.key, baru=x.wil.filter(w=>cak[w.key]&&!cak[w.key].length).length, op=buka===fk;
+  return `<div class="row ${x.bcad?'off':''} ${fokus===fk?'fokus':''}" data-card="${esc(fk)}">
+    <input type="checkbox" data-k24="${esc(x.key)}" ${diLineUp?'checked':''} ${x.bcad?'disabled':''} aria-label="Pilih ${esc(x.nama)}">
+    <div class="main"><div class="nm" data-buka="${esc(fk)}">${esc(x.nama)}<span class="tg c">24</span></div>
+      <div class="meta">${x.bcad?'sudah diusulkan sebagai BCAD':`peringkat ${x.rank} · ${x.wil.length} desa basis`}${!diLineUp&&!x.bcad?` · <span class="baru">+${baru} desa baru</span>`:''}</div>
+      ${op?`<div class="det">${chipsDesa(x.wil,cak,x.nama,diLineUp,x.d)||`<span class="ket">Tidak ada desa ≥${Math.round(D.amb*100)}% suara</span>`}</div>`:''}</div>
+    <div class="val"><b>${fmt(x.suara)}</b><small class="d24">2024</small></div></div>`;
+}
+function dapil(h){
+  const d=h.d, i=h.info, penuh=h.n>=i.kursi;
+  const cocok=c=>!cari||c.nama.toLowerCase().includes(cari)||c.wil.some(w=>w.desa.toLowerCase().includes(cari));
+  const lineup=h.on.slice().sort((a,b)=>nilai(b,d).v-nilai(a,d).v);
+  const baruDari=c=>c.wil.filter(w=>w.d===d&&h.cak[w.key]&&!h.cak[w.key].length).length;
+  const sisa=h.cs.filter(c=>!pilih[c.id]&&cocok(c)).sort((a,b)=>urut==="baru"?(baruDari(b)-baruDari(a))||(b.total-a.total):urut==="suara"?nilai(b,d).v-nilai(a,d).v:(b.total-a.total)||a.nama.localeCompare(b.nama));
+  const d24=D.c24.filter(x=>x.d===d).sort((a,b)=>b.suara-a.suara);
+  const pindah=h.cs.filter(c=>pilih[c.id]&&pilih[c.id]!==d), lain=D.calon.filter(c=>c.d!==d&&!pilih[c.id]).sort((a,b)=>b.total-a.total);
+  const nSisa=h.cs.filter(c=>!pilih[c.id]).length;
+  return `
+  <div class="duakol">
+   <div class="kiri">
+    <div class="card">
+      <div class="sec"><h2>Line-up</h2><span class="kuota ${penuh?'full':''}">${h.n} / ${i.kursi}</span></div>
+      ${lineup.map(c=>kartuCalon(c,h.cak,true,penuh,d)).join("")}
+      ${d24.filter(x=>pilih24[x.key]).map(x=>kartu24(x,h.cak,true,penuh)).join("")}
+      ${h.n?`<div class="tools" style="margin-bottom:0"><button class="link" data-kosong="${d}">Kosongkan line-up</button></div>`:'<p class="ket" style="margin:4px 0">Centang calon dari daftar usulan.</p>'}
+    </div>
+    <div class="card">
+      <div class="sec"><h2>Daftar usulan <span class="ket">${nSisa}</span></h2>
+        <select id="urut" aria-label="Urutkan"><option value="pengusul" ${urut==='pengusul'?'selected':''}>Pengusul terbanyak</option><option value="baru" ${urut==='baru'?'selected':''}>Desa baru terbanyak</option><option value="suara" ${urut==='suara'?'selected':''}>Suara terbesar</option></select></div>
+      <div class="tools"><input class="cari" id="cari" placeholder="Cari nama atau desa" value="${esc(cari)}"></div>
+      <div class="leg2"><span class="tg p">P</span> perempuan <span class="tg m">M</span> muda <span class="tg e">E</span> eksternal <span class="tg c">24</span> caleg 2024 <span class="tg w">!</span> perlu cek · klik nama untuk detail</div>
+      ${sisa.map(c=>kartuCalon(c,h.cak,false,penuh,d)).join("")||'<p class="ket">Tidak ada calon tersisa.</p>'}
+      ${pindah.length?`<p class="ket">Ditempatkan di dapil lain: ${pindah.map(c=>esc(c.nama)+' → Dapil '+pilih[c.id]).join(', ')}</p>`:''}
+    </div>
+    <details class="sub" id="c24box" ${c24Buka?'open':''}><summary>Caleg PKS 2024 <span class="ket">${d24.filter(x=>!pilih24[x.key]).length}</span></summary>
+      <div class="ket">Centang yang maju lagi dan belum diusulkan sebagai BCAD.</div>
+      ${d24.filter(x=>!pilih24[x.key]).map(x=>kartu24(x,h.cak,false,penuh)).join("")}
+    </details>
+    <details class="sub" id="lain" ${lainBuka?'open':''}><summary>Ambil dari dapil lain <span class="ket">${lain.length}</span></summary>
+      <div class="ket">Caleg 2024 di luar dapil 2024-nya memakai perkiraan usulan.</div>
+      <div class="tools"><input class="cari" id="cariLain" placeholder="Cari nama atau kecamatan" value="${esc(cariLain)}"></div>
+      ${lain.filter(c=>!cariLain||c.nama.toLowerCase().includes(cariLain)||c.kec.toLowerCase().includes(cariLain)).slice(0,40).map(c=>kartuCalon(c,h.cak,false,penuh,d)).join("")}
+    </details>
+   </div>
+   <div class="kanan"><div class="card peta" id="peta">
+      ${angkaDapil(h)}
+      <div class="lg"><span><i style="background:#86D19A"></i><b>${h.tergarap}</b> 1 calon</span><span><i style="background:#FDBA74"></i><b>${h.irisan}</b> irisan</span><span><i style="background:#E7E0D8"></i><b>${h.kosong}</b> kosong</span><span class="ket">dari ${h.nDesa} desa</span></div>
+      ${peta(d,h)}
+   </div></div>
+  </div>`;
+}
+function angkaDapil(x){
+  const i=x.info, sel=x.total-i.target, pp=pct(x.perempuan,x.on.length), pm=pct(x.muda,x.on.length), wp=v=>x.on.length?(v>=30?'pos':'neg'):'';
+  return `<div class="mk">
+    <div class="m hl"><span>Suara</span><b>${fmt(x.total)}</b><small>${pct(x.total,i.target)}% · ${sel<0?'kurang '+fmt(-sel):'lebih '+fmt(sel)}</small></div>
+    <div class="m"><span>Kursi</span><b>${x.kursi}</b><small>${x.butuh!==null?`+${fmt(x.butuh)} untuk berikutnya`:`2024: ${x.kursi24}`}</small></div>
+    <div class="m"><span>Line-up</span><b>${x.n}/${i.kursi}</b><small>kuota = kursi</small></div>
+    <div class="m"><span>Perempuan · Muda</span><b><em class="${wp(pp)}">${pp}%</em> · <em class="${wp(pm)}">${pm}%</em></b><small>mandat ≥30%</small></div>
+  </div>`;
+}
+function warna(n){return n>=3?"#EA580C":n===2?"#FDBA74":n===1?"#86D19A":"#E7E0D8";}
+function wilFokus(id){
+  if(!id) return null;
+  if(id.startsWith("c24:")){const x=D.c24.find(x=>"c24:"+x.key===id); return x?{nama:x.nama,wil:x.wil}:null;}
+  const c=D.calon.find(c=>c.id===id); return c?{nama:c.nama,wil:c.wil}:null;
+}
+function peta(d,h){
+  const g=GEO&&GEO.d[d]; if(!g) return '<p class="ket">Data peta belum dimuat (geo.js).</p>';
+  const [x0,y0,x1,y1]=g.b, pad=60, vb=`${x0-pad} ${y0-pad} ${x1-x0+2*pad} ${y1-y0+2*pad}`;
+  const fk=wilFokus(fokus), fset=new Set(fk?fk.wil.map(w=>w.key):[]);
+  const paths=g.desa.map(x=>{const n=(h.cak[x.k]||[]).length;
+    return `<path class="ds ${desaSel===x.k?'sel':''} ${fset.has(x.k)?'fok':''}" data-desa="${x.k}" d="${x.p}" fill="${warna(n)}"></path>`;}).join("");
+  const kc=g.kec.map(k=>`<path class="kc" d="${k.p}"></path>`).join("")+g.kec.map(k=>`<text x="${k.b[4]}" y="${k.b[5]}">${esc(k.n)}</text>`).join("");
+  return `<svg class="${desaSel?'kecil':''}" viewBox="${vb}" role="img" aria-label="Peta desa Dapil ${d}">${paths}${kc}</svg>${desaSel?`<div class="info" id="info">${infoDesa(h)}</div>`:''}`;
+}
+function infoDesa(h){
+  const x=D.desaMap[desaSel]; if(!x) return '';
+  const n=h.cak[desaSel]||[];
+  const usul=D.calon.map(c=>({c,w:c.wil.find(w=>w.key===desaSel&&(w.n>0||w.dom))})).filter(o=>o.w).sort((a,b)=>(b.w.n||0)-(a.w.n||0)||b.c.total-a.c.total);
+  const status=c=>pilih[c.id]===h.d?'line-up':pilih[c.id]?`line-up Dapil ${pilih[c.id]}`:c.d===h.d?'daftar usulan':`usulan Dapil ${c.d}`;
+  const top=(D.basisDesa[desaSel]||[]).slice().sort((a,b)=>b.suara-a.suara).slice(0,3);
+  return `<div class="sec" style="margin:0"><span class="t">${esc(x.desa)} <span class="ket">Kec. ${esc(x.kec)}</span></span><button class="link" data-desasel="">tutup</button></div>
+    <div class="ket">Suara sah 2024 ${fmt(x.sah)} · PKS ${fmt(x.pks)} (${pct(x.pks,x.sah)}%)${top.length?' · teratas: '+top.map(t=>esc(t.nama.split(',')[0])+' '+fmt(t.suara)).join(', '):''}</div>
+    <div style="margin-top:4px"><b>Line-up:</b> ${n.length?n.map(esc).join(', '):'<span class="ket">belum ada</span>'}</div>
+    <div style="margin-top:4px"><b>Usulan dengan pengaruh di sini:</b> ${usul.length?'':'<span class="ket">belum ada</span>'}</div>
+    ${usul.map(o=>`<div class="ud">${esc(o.c.nama)} <span class="ket">· ${o.w.n?o.w.n+' usulan':''}${o.w.dom?(o.w.n?', ':'')+'domisili':''} · ${status(o.c)}</span></div>`).join("")}`;
+}
+function tandai(id){ // ubah sorotan peta tanpa menggambar ulang
+  const fk=wilFokus(id), set=new Set(fk?fk.wil.map(w=>w.key):[]);
+  document.querySelectorAll("path[data-desa]").forEach(p=>p.classList.toggle("fok",set.has(p.dataset.desa)));
+}
+function pasangEvent(){
+  document.querySelectorAll("path[data-desa]").forEach(p=>p.onclick=()=>{desaSel=p.dataset.desa;gambar();});
+  document.querySelectorAll("[data-desasel]").forEach(b=>b.onclick=()=>{desaSel=null;gambar();});
+  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=e=>{e.stopPropagation();edit=edit===b.dataset.edit?null:b.dataset.edit;gambar();const f=$("#fA");if(f)f.focus();});
+  document.querySelectorAll("[data-batal]").forEach(b=>b.onclick=()=>{edit=null;gambar();});
+  document.querySelectorAll("[data-simpan]").forEach(b=>b.onclick=()=>simpanEdit(b.dataset.simpan));
+  const fa=$("#fA"); if(fa) fa.onkeydown=e=>{if(e.key==="Enter")simpanEdit(edit);};
+  document.querySelectorAll("[data-buka]").forEach(b=>b.onclick=()=>{const id=b.dataset.buka; buka=buka===id?null:id; fokus=buka; desaSel=null; gambar();});
+  const cb=$("#c24box"); if(cb) cb.ontoggle=()=>{c24Buka=cb.open;};
+  if(window.matchMedia("(hover:hover)").matches) document.querySelectorAll("[data-card]").forEach(r=>{
+    r.onmouseenter=()=>tandai(r.dataset.card); r.onmouseleave=()=>tandai(fokus);});
+  const d=parseInt(tabAktif.slice(1));
+  document.querySelectorAll("[data-go]").forEach(a=>a.onclick=e=>{e.preventDefault();tabAktif=a.dataset.go;gambar();});
+  document.querySelectorAll("input[data-id]").forEach(x=>x.onchange=()=>{
+    const id=x.dataset.id;
+    if(x.checked){ if(!cobaPilih(d,()=>{pilih[id]=d;})){x.checked=false;return;} }
+    else pilih[id]=false;
+    simpan();gambar();});
+  document.querySelectorAll("input[data-k24]").forEach(x=>x.onchange=()=>{
+    const k=x.dataset.k24;
+    if(x.checked){ if(!cobaPilih(d,()=>{pilih24[k]=true;})){x.checked=false;return;} }
+    else pilih24[k]=false;
+    simpan();gambar();});
+  document.querySelectorAll("[data-kosong]").forEach(b=>b.onclick=()=>{const dd=+b.dataset.kosong;D.calon.filter(c=>pilih[c.id]===dd).forEach(c=>pilih[c.id]=false);D.c24.filter(x=>x.d===dd).forEach(x=>pilih24[x.key]=false);simpan();gambar();});
+  const u=$("#urut"); if(u) u.onchange=()=>{urut=u.value;gambar();};
+  const dl=$("#lain"); if(dl) dl.ontoggle=()=>{lainBuka=dl.open;};
+  const cl=$("#cariLain"); if(cl){cl.oninput=()=>{cariLain=cl.value.toLowerCase();const pos=cl.selectionStart;gambar();const n=$("#cariLain");n.focus();n.setSelectionRange(pos,pos);};}
+  const ci=$("#cari"); if(ci){ci.oninput=()=>{cari=ci.value.toLowerCase();const pos=ci.selectionStart;gambar();const n=$("#cari");n.focus();n.setSelectionRange(pos,pos);};}
+}
+
+/* ===== Cetak ===== */
+const ISI_CETAK=[
+ ["ringkas","Ringkasan kabupaten","suara, kursi, mandat",1],
+ ["angka","Angka per dapil","suara vs target, kursi, +suara kursi berikut",1],
+ ["suara","Perkiraan suara + sumber","data / perkiraan / verifikasi",1],
+ ["profil","Profil calon","kecamatan, JK, usia, kader/eksternal",1],
+ ["pengusul","Jumlah pengusul","DPC · Bidang · Kader",0],
+ ["catatan","Catatan verifikasi","dari tombol ✎",1],
+ ["pengaruh","Desa pengaruh","desa di dapil",0],
+ ["alasan","Ringkasan alasan","1 kalimat per calon",0],
+ ["peta","Peta cakupan desa","1 calon / irisan / kosong",1],
+ ["kosong","Daftar desa kosong","desa tanpa calon line-up",0],
+ ["mandat","Status mandat 30%","perempuan & anak muda",1],
+ ["ket","Keterangan angka","sumber & asumsi",1],
+ ["kosongBaris","Baris kosong sampai kuota","untuk usulan yang dibahas manual",1]];
+let optCetak=null; const JUDUL_DEF="Usulan Line-up BCAD DPRD Kabupaten Ciamis 2029";
+function bukaCetak(){
+  try{optCetak=JSON.parse(localStorage.getItem("bcad_cetak")||"null");}catch(e){}
+  if(!optCetak){optCetak={};ISI_CETAK.forEach(x=>optCetak[x[0]]=!!x[3]);}
+  if(!("kosongBaris" in optCetak)) optCetak.kosongBaris=true;
+  if(!optCetak.judul||/^(Line-up BCAD DPRD|Hasil Simulasi Line-up)/.test(optCetak.judul)) optCetak.judul=JUDUL_DEF;
+  if(!optCetak.sifat) optCetak.sifat="Internal – Terbatas";
+  const dAktif=tabAktif==="ringkas"?0:parseInt(tabAktif.slice(1));
+  $("#cJudul").value=optCetak.judul; $("#cSifat").value=optCetak.sifat;
+  $("#cDapil").innerHTML=`<label><input type="radio" name="cD" value="0" ${!dAktif?'checked':''}> Semua dapil</label>`+[1,2,3,4,5,6].map(d=>`<label><input type="radio" name="cD" value="${d}" ${d===dAktif?'checked':''}> Dapil ${d}</label>`).join("");
+  $("#cIsi").innerHTML=ISI_CETAK.map(([k,l,s])=>`<label><input type="checkbox" data-c="${k}" ${optCetak[k]?'checked':''}><span>${l}<small>${s}</small></span></label>`).join("");
+  $("#dlgCetak").hidden=false;
+}
+function petaCetak(d,h){
+  const g=GEO&&GEO.d[d]; if(!g) return "";
+  const [x0,y0,x1,y1]=g.b, pad=60;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0-pad} ${y0-pad} ${x1-x0+2*pad} ${y1-y0+2*pad}">${g.desa.map(x=>`<path d="${x.p}" fill="${warna((h.cak[x.k]||[]).length)}" stroke="#fff" stroke-width="6"/>`).join("")}${g.kec.map(k=>`<path d="${k.p}" fill="none" stroke="#555" stroke-width="10"/>`).join("")}${g.kec.map(k=>`<text x="${k.b[4]}" y="${k.b[5]}" text-anchor="middle" font-size="62" font-weight="700" fill="#222" stroke="#fff" stroke-width="12" paint-order="stroke" font-family="Times New Roman, serif">${esc(k.n)}</text>`).join("")}</svg>`;
+}
+const ROMAWI=["I","II","III","IV","V","VI"], tglID=()=>new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
+function htmlCetak(o,dPilih){
+  const H=[1,2,3,4,5,6].map(hitungDapil), ds=dPilih?[H[dPilih-1]]:H;
+  const tot=H.reduce((a,h)=>a+h.total,0), tgt=H.reduce((a,h)=>a+h.info.target,0), kur=H.reduce((a,h)=>a+h.kursi,0);
+  const allOn=H.flatMap(h=>h.on), p=pct(allOn.filter(c=>c.perempuan).length,allOn.length), m=pct(allOn.filter(c=>c.muda).length,allOn.length);
+  const mc=v=>v>=30?'pos':'neg'; let bab=0, gb=0;
+  let out=`<div class="pr"><section class="lbr">
+  <div class="jdl">${esc(o.judul)}</div><div class="jdl2">${dPilih?'Daerah Pemilihan Ciamis '+dPilih:'Daerah Pemilihan Ciamis 1 – 6'}</div>
+  <table class="meta"><tr><td>Perihal</td><td>:</td><td>Hasil simulasi susunan bakal calon (line-up) hasil penjaringan</td></tr>
+  <tr><td>Sifat</td><td>:</td><td>${esc(o.sifat)}</td></tr><tr><td>Status</td><td>:</td><td>Usulan hasil simulasi, belum merupakan penetapan</td></tr>
+  <tr><td>Tanggal</td><td>:</td><td>${tglID()}</td></tr></table>`;
+  if(o.ringkas){
+    out+=`<h2>${ROMAWI[bab++]}. Ringkasan Kabupaten</h2>
+    <p>Simulasi line-up menghasilkan <b>${fmt(tot)}</b> suara (${pct(tot,tgt)}% dari target ${fmt(tgt)}) dan <b>${kur}</b> kursi, dibanding 5 kursi pada Pemilu 2024 dan target 9 kursi.${o.mandat&&allOn.length?` Keterwakilan perempuan ${p}% dan anak muda ${m}% dari bakal calon hasil penjaringan di line-up (mandat ≥30%).`:''}</p>
+    <table class="t"><tr><th>Dapil</th><th>Kursi tersedia</th><th>Line-up</th><th>Simulasi suara</th><th>Target</th><th>Capaian</th><th>Kursi PKS (2024)</th>${o.kosong||o.peta?'<th>Desa kosong</th>':''}${o.mandat?'<th>Perempuan</th><th>Anak muda</th>':''}</tr>
+    ${H.map(h=>`<tr><td class="c">${h.d}</td><td class="c">${h.info.kursi}</td><td class="c">${h.n}</td><td class="n">${fmt(h.total)}</td><td class="n">${fmt(h.info.target)}</td><td class="n">${pct(h.total,h.info.target)}%</td><td class="c">${h.kursi} (${h.kursi24})</td>${o.kosong||o.peta?`<td class="c">${h.kosong}/${h.nDesa}</td>`:''}${o.mandat?`<td class="c">${pct(h.perempuan,h.on.length)}%</td><td class="c">${pct(h.muda,h.on.length)}%</td>`:''}</tr>`).join("")}
+    <tr class="tot"><td class="c">Jumlah</td><td class="c">${H.reduce((a,h)=>a+h.info.kursi,0)}</td><td class="c">${H.reduce((a,h)=>a+h.n,0)}</td><td class="n">${fmt(tot)}</td><td class="n">${fmt(tgt)}</td><td class="n">${pct(tot,tgt)}%</td><td class="c">${kur} (5)</td>${o.kosong||o.peta?'<td></td>':''}${o.mandat?`<td class="c ${mc(p)}">${p}%</td><td class="c ${mc(m)}">${m}%</td>`:''}</tr></table>`;
+  }
+  if(o.ket) out+=`<div class="ketblk"><h2>${ROMAWI[bab++]}. Keterangan Angka</h2><ol class="ket3">
+    <li>Data: suara dan kursi 2024 dari Model D.HASIL KPU; suara sah desa dari D.HASIL.</li>
+    <li>Perkiraan: perkiraan suara pengusul (rentang) dikonversi ke nilai tengah (asumsi): &lt;500 = 250; 500–1.000 = 750; 1.000–2.500 = 1.750; 2.500–5.000 = 3.750; &gt;5.000 = 6.000.</li>
+    <li>Verifikasi: angka yang telah dicek dan dicatat pada kolom Suara dipakai.</li>
+    <li>Suara partai saja diasumsikan sama dengan 2024. Kursi dihitung dengan metode Sainte-Laguë; suara partai lain diasumsikan tetap seperti 2024.</li>
+    <li>Desa pengaruh caleg 2024 = desa dengan perolehan ≥${Math.round(D.amb*100)}% suara sah desa.</li>
+    <li>Label: P perempuan, M anak muda (&lt;35 tahun), E eksternal, 24 caleg PKS 2024, ! perlu verifikasi.</li></ol></div>`;
+  const awalKosong=!o.ringkas&&!o.ket, babLU=ROMAWI[bab++];
+  ds.forEach((h,ix)=>{
+    const d=h.d, rows=[...h.on.map(c=>({c,nv:nilai(c,d)})),...h.c24.map(x=>({x,nv:{v:x.suara,sumber:"D.HASIL 2024"}}))].sort((a,b)=>b.nv.v-a.nv.v);
+    if(!(ix===0&&awalKosong)) out+=`</section><section class="lbr hal">`;
+    if(ix===0) out+=`<h2>${babLU}. Susunan Line-up per Daerah Pemilihan</h2>`;
+    out+=`<div><h3>${String.fromCharCode(65+ix)}. Dapil Ciamis ${d} <span style="font-weight:400">(${esc(h.info.kec||'')})</span></h3>`;
+    if(o.angka) out+=`<table class="t"><tr><th>Simulasi suara</th><th>Target</th><th>Kursi PKS</th><th>Tambahan suara untuk kursi berikutnya</th><th>Line-up / kuota</th>${o.mandat?'<th>Perempuan</th><th>Anak muda</th>':''}</tr>
+      <tr><td class="n">${fmt(h.total)} (${pct(h.total,h.info.target)}%)</td><td class="n">${fmt(h.info.target)}</td><td class="c">${h.kursi} <span class="ki">(2024: ${h.kursi24})</span></td><td class="n">${h.butuh!==null?fmt(h.butuh):'—'}</td><td class="c">${h.n} / ${h.info.kursi}</td>${o.mandat?`<td class="c ${mc(pct(h.perempuan,h.on.length))}">${pct(h.perempuan,h.on.length)}%</td><td class="c ${mc(pct(h.muda,h.on.length))}">${pct(h.muda,h.on.length)}%</td>`:''}</tr></table>`;
+    else if(o.mandat) out+=`<p class="ki">Keterwakilan perempuan ${pct(h.perempuan,h.on.length)}%, anak muda ${pct(h.muda,h.on.length)}% (mandat ≥30%).</p>`;
+    const nKosong=o.kosongBaris?Math.max(0,h.info.kursi-rows.length):0, nKol=2+(o.profil?1:0)+(o.pengusul?1:0)+(o.suara?2:0)+(o.catatan?1:0)+(o.pengaruh?1:0)+(o.alasan?1:0);
+    if(!rows.length&&!nKosong) out+=`<p>Belum ada bakal calon dalam line-up.</p>`;
+    else out+=`<table class="t"><tr><th>No</th><th>Nama</th>${o.profil?'<th>Profil</th>':''}${o.pengusul?'<th>Pengusul<br><span class="ki">DPC/Bid/Kdr</span></th>':''}${o.suara?'<th>Perkiraan suara</th><th>Sumber</th>':''}${o.catatan?'<th>Catatan verifikasi</th>':''}${o.pengaruh?'<th>Desa pengaruh</th>':''}${o.alasan?'<th>Alasan pengusulan</th>':''}</tr>
+      ${rows.map((r,i)=>{const c=r.c, x=r.x;
+        const lb=c?tags(c,d).replace(/ title="[^"]*"/g,''):'<span class="tg">24</span>';
+        const wil=(c?c.wil:x.wil).filter(w=>w.d===d), wTxt=wil.slice(0,12).map(w=>esc(w.desa)).join(", ")+(wil.length>12?`, dan ${wil.length-12} desa lain`:"");
+        return `<tr><td class="c">${i+1}</td><td><b>${esc(c?c.nama:x.nama)}</b>${lb}</td>
+        ${o.profil?`<td class="ki">${c?`${esc(c.kec)}${c.desa?' – '+esc(c.desa):''}; ${c.jk==='P'?'perempuan':'laki-laki'}; ${esc(c.usia)}; ${c.eks?'eksternal':'kader/struktur'}`:`Caleg PKS 2024, peringkat ${esc(x.rank)}`}</td>`:''}
+        ${o.pengusul?`<td class="c">${c?`${c.total}<br><span class="ki">${c.dpc}/${c.bidang}/${c.kader}</span>`:'–'}</td>`:''}
+        ${o.suara?`<td class="n">${fmt(r.nv.v)}</td><td class="ki">${esc(r.nv.sumber)}</td>`:''}
+        ${o.catatan?`<td class="ki">${c&&c.catatan?esc(c.catatan):''}</td>`:''}
+        ${o.pengaruh?`<td class="ki">${wTxt}</td>`:''}
+        ${o.alasan?`<td class="ki">${c&&c.ringkasan?esc(c.ringkasan):''}</td>`:''}</tr>`;}).join("")}
+      ${Array.from({length:nKosong},(_,i)=>`<tr class="kos"><td class="c">${rows.length+i+1}</td>${'<td></td>'.repeat(nKol-1)}</tr>`).join("")}
+      ${o.suara?`<tr><td></td><td colspan="${1+(o.profil?1:0)+(o.pengusul?1:0)}">Suara partai saja (asumsi sama dengan 2024)</td><td class="n">${fmt(h.info.partai)}</td><td colspan="${1+(o.catatan?1:0)+(o.pengaruh?1:0)+(o.alasan?1:0)}"></td></tr>
+      <tr class="tot"><td></td><td colspan="${1+(o.profil?1:0)+(o.pengusul?1:0)}">Jumlah simulasi suara</td><td class="n">${fmt(h.total)}</td><td colspan="${1+(o.catatan?1:0)+(o.pengaruh?1:0)+(o.alasan?1:0)}"></td></tr>`:''}</table>`;
+    if(o.peta){gb++; const n2=Object.values(h.cak).filter(v=>v.length===2).length, n3=Object.values(h.cak).filter(v=>v.length>=3).length;
+      out+=`<div class="pt"><figure>${petaCetak(d,h)}<figcaption>Gambar ${gb}. Cakupan desa pengaruh line-up Dapil Ciamis ${d}</figcaption></figure><div class="lgp">
+      <p><b>Keterangan peta</b></p><div><span class="sw" style="background:#86D19A"></span>Digarap 1 calon: ${h.tergarap} desa</div><div><span class="sw" style="background:#FDBA74"></span>Irisan 2 calon: ${n2} desa</div><div><span class="sw" style="background:#EA580C"></span>Irisan ≥3 calon: ${n3} desa</div><div><span class="sw" style="background:#E7E0D8"></span>Belum tergarap: ${h.kosong} dari ${h.nDesa} desa</div>
+      ${o.kosong?`<p style="margin-top:8px"><b>Desa belum tergarap:</b> ${desaKosong(h)}</p>`:''}</div></div>`;}
+    else if(o.kosong) out+=`<p class="ki"><b>Desa belum tergarap (${h.kosong}):</b> ${desaKosong(h)}</p>`;
+    out+=`</div>`;
+  });
+  return out+`</section></div>`;
+}
+function desaKosong(h){
+  const kd={}; (D.desaD[h.d]||[]).filter(x=>!(h.cak[x.key]||[]).length).forEach(x=>(kd[x.kec]=kd[x.kec]||[]).push(x.desa));
+  return Object.entries(kd).map(([k,v])=>`<i>${esc(k)}</i>: ${v.map(esc).join(", ")}`).join("; ")||"–";
+}
+let lastCetak={dP:0};
+/* Kertas tetap A4 (794 px = 210 mm); di layar sempit diperkecil, bukan dilipat ulang */
+function skalaKertas(){
+  const k=$("#kertas"); if(!k||$("#prv").hidden) return;
+  const sc=Math.min(1,(window.innerWidth-16)/794);
+  k.style.zoom=sc<1?sc:""; k.style.marginLeft=k.style.marginRight="auto";
+}
+window.addEventListener("resize",skalaKertas);
+function muatLib(){return window.html2pdf?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});}
+async function unduhPdf(){
+  const b=$("#pPdf"); b.disabled=true; b.textContent="Membuat PDF…";
+  const box=$("#kertas"), simpanHtml=box.innerHTML;
+  try{
+    await muatLib();
+    const nama=`Usulan_Lineup_BCAD_${lastCetak.dP?'Dapil'+lastCetak.dP:'Ciamis'}_${new Date().toLocaleDateString("sv-SE")}.pdf`;
+    box.style.zoom=""; await svgKeGambar(box); box.classList.add("pdf"); box.style.width="718px";
+    const blob=await html2pdf().set({margin:[14,14,16,14],image:{type:"jpeg",quality:.95},html2canvas:{scale:2,backgroundColor:"#fff"},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css"],before:".hal",avoid:["tr",".pt",".ketblk","li","p"]}})
+      .from(box.firstElementChild).toPdf().get("pdf").then(pdf=>{const n=pdf.internal.getNumberOfPages();for(let i=1;i<=n;i++){pdf.setPage(i);pdf.setFont("times","normal");pdf.setFontSize(9);pdf.setTextColor(90);pdf.text(`Halaman ${i} dari ${n}`,105,290,{align:"center"});}return pdf.output("blob");});
+    box.classList.remove("pdf"); box.style.width=""; box.innerHTML=simpanHtml; skalaKertas();
+    b.textContent="Menyimpan…";
+    const dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null;
+    if(dl){ try{await dl.save({filename:nama,data:blob});toast("PDF tersimpan.");}
+            catch(e){toast(e&&e.code==="declined"?"Penyimpanan dibatalkan.":"PDF tidak bisa disimpan di tampilan ini ("+(e&&e.code||"error")+").");} }
+    else { const u=URL.createObjectURL(blob), a=document.createElement("a"); a.href=u; a.download=nama; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); toast("PDF tersimpan di folder unduhan."); }
+  }catch(e){box.classList.remove("pdf"); box.style.width=""; box.innerHTML=simpanHtml; toast("Gagal membuat PDF.");}
+  finally{b.disabled=false;b.textContent="Unduh PDF";}
+}
+/* html2canvas kurang andal untuk SVG: ubah peta jadi gambar PNG dulu */
+async function svgKeGambar(root){
+  for(const sv of [...root.querySelectorAll("svg")]){
+    const vb=sv.viewBox.baseVal, W=1400, Hh=Math.round(W*vb.height/vb.width);
+    const url="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(sv));
+    const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url;});
+    const cv=document.createElement("canvas"); cv.width=W; cv.height=Hh; const g=cv.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,W,Hh); g.drawImage(img,0,0,W,Hh);
+    const im=new Image(); im.src=cv.toDataURL("image/png"); im.style.maxWidth="100%"; im.style.maxHeight="340px"; im.style.width="auto"; im.style.margin="0 auto"; im.style.display="block"; sv.replaceWith(im);
+  }
+}
+$("#btnCetak").onclick=bukaCetak;
+$("#cBatal").onclick=()=>{$("#dlgCetak").hidden=true;};
+$("#dlgCetak").onclick=e=>{if(e.target.id==="dlgCetak")$("#dlgCetak").hidden=true;};
+$("#cGo").onclick=()=>{
+  optCetak.judul=$("#cJudul").value.trim()||JUDUL_DEF;
+  optCetak.sifat=$("#cSifat").value.trim()||"Internal – Terbatas";
+  document.querySelectorAll("#cIsi [data-c]").forEach(x=>optCetak[x.dataset.c]=x.checked);
+  try{localStorage.setItem("bcad_cetak",JSON.stringify(optCetak));}catch(e){}
+  const dP=+(document.querySelector('input[name=cD]:checked')||{value:0}).value; lastCetak={dP};
+  $("#kertas").innerHTML=htmlCetak(optCetak,dP); $("#dlgCetak").hidden=true; $("#prv").hidden=false; $("#prv").scrollTop=0; skalaKertas();
+};
+$("#pTutup").onclick=()=>{$("#prv").hidden=true;};
+$("#pPdf").onclick=unduhPdf;
+if(window.self!==window.top) $("#pCetak").hidden=true;
+$("#pCetak").onclick=()=>{$("#cetak").innerHTML=$("#kertas").innerHTML;try{window.print();}catch(e){toast("Cetak tidak tersedia di sini. Pakai Unduh PDF.");}};
+$("#pakai24").onchange=e=>{pakai24=e.target.checked;gambar();};
+$("#muatUlang").onclick=()=>masuk();
+$("#masuk").onclick=()=>masuk();
+$("#pw").addEventListener("keydown",e=>{if(e.key==="Enter")masuk();});
+
+/* ===== Data demo (fiktif) ===== */
+function demo(){
+  const kec=Object.keys(KEC_DAPIL), R=["<500","500–1.000","1.000–2.500","2.500–5.000",">5.000"];
+  const nama=["Ahmad Fauzi","Siti Rahmah","Dede Kurnia","Rina Marlina","Asep Hidayat","Neng Lia","Ujang Saepul","Euis Komariah","Yusuf Maulana","Tati Suryati","Cecep Ruhiyat","Ai Nurjanah","Iwan Setiawan","Fitri Handayani","Agus Salim","Dewi Sartika"];
+  let s=7; const rnd=()=>(s=(s*9301+49297)%233280)/233280;
+  const calon=[]; for(let i=0;i<48;i++){const k=kec[Math.floor(rnd()*kec.length)];
+    calon.push({id:"DEMO-"+i,nama:nama[i%nama.length]+" "+(i+1),jk:rnd()<.35?"P":"L",usia:rnd()<.3?"<35":"≥35",status:rnd()<.3?"Eksternal":"Kader/Struktur",
+      dapil:"",kec:k,desa:"Desa "+k+" 1",dpc:rnd()<.4?1:0,bidang:Math.floor(rnd()*2),kader:Math.floor(rnd()*5),suara:R[Math.floor(rnd()*5)],biaya:"",cek:"",ringkasan:"Contoh alasan pengusul.",caleg24:"",suara24:0,override:null,pengaruh:k+" — Desa "+k+" "+(1+Math.floor(rnd()*4))+" (2); "+k+" — Desa "+k+" "+(1+Math.floor(rnd()*4))+" (1)"});}
+  return Promise.resolve({ok:true,waktu:new Date().toISOString(),pakai2024:true,calon,
+    caleg24:[1,2,3,4,5,6].flatMap(d=>[1,2,3].map(n=>({"Dapil":d,"No urut":n,"Nama":"Caleg Contoh "+d+"."+n,"Suara 2024 (data)":3000-n*800,"Peringkat di PKS":n,"ID BCAD (bila diusulkan lagi)":""}))),
+    target:[[1,"Ciamis, Cikoneng, Sadananya, Sindangkasih",10,26700,18641,3451],[2,"Cihaurbeuti, Panjalu, Panumbangan, Sukamantri",7,22800,17648,1775],[3,"Cipaku, Jatinagara, Kawali, Lumbung, Panawangan",9,24300,15756,2284],[4,"Cisaga, Rajadesa, Rancah, Sukadana, Tambaksari",8,17500,15985,2637],[5,"Banjaranyar, Banjarsari, Lakbok, Purwadadi",8,12000,9914,1395],[6,"Baregbeg, Cidolog, Cijeungjing, Cimaragas, Pamarican",8,21700,14639,2449]]
+      .map(a=>({"Dapil":a[0],"Kecamatan":a[1],"Kursi (data)":a[2],"Target 2029 (Brief)":a[3],"Suara PKS 2024 (data)":a[4],"Suara partai saja (asumsi = 2024)":a[5]})),
+    desa:Object.keys(KEC_DAPIL).flatMap(k=>[1,2,3,4,5].map(n=>({"Dapil":KEC_DAPIL[k],"Kecamatan":k,"Desa":"Desa "+k+" "+n,"Suara sah 2024 (data)":3000,"Suara PKS 2024 (data)":300}))),
+    konversi:[["<500",250],["500–1.000",750],["1.000–2.500",1750],["2.500–5.000",3750],[">5.000",6000]].map(a=>({"Rentang":a[0],"Nilai simulasi (asumsi)":a[1]})),
+    partai:(()=>{const P=["PKB","Gerindra","PDI-P","Golkar","NasDem","Buruh","Gelora","PKS","PKN","Hanura","Garuda","PAN","PBB","Demokrat","PSI","Perindo","PPP","Ummat"];
+      const V={1:[10126,18237,27988,11061,9243,396,891,18641,99,1494,0,21255,283,11373,780,967,14474,482],2:[5922,10305,18073,6090,6663,145,1467,17648,81,502,0,14262,354,14768,181,176,9028,1504],3:[16539,17293,14584,14719,11718,261,720,15756,148,40,0,21889,149,9092,270,98,6837,179],4:[13416,14085,23046,10094,2390,428,728,15985,22,116,0,14389,286,10105,427,231,10084,195],5:[10554,10536,18842,11919,9949,221,509,9914,18,34,0,13273,916,11777,463,4227,12689,131],6:[13491,11858,16108,14950,4718,178,2302,14639,70,40,0,15201,16937,6403,414,278,5659,233]};
+      return [1,2,3,4,5,6].map(d=>{const o={"Dapil":d};P.forEach((p,j)=>o[p]=V[d][j]);return o;});})()});
+}
+
+/* ===== Mulai ===== */
+baca();
+if(DEMO){$("#demo").hidden=false;masuk();}
+else if(sessionStorage.getItem("bcad_pw")) masuk(); else $("#login").hidden=false;
+</script>
+</body>
+</html>
